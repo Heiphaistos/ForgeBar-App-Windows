@@ -1,3 +1,14 @@
 /target
 *.pdb
 /dist
+
+# Secrets, logs, IDE
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.logs/
+*.log
+.vscode/
+.idea/
