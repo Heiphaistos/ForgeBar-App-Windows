@@ -11,6 +11,7 @@ mod fps;
 mod gameguard;
 mod http;
 mod icons;
+mod job;
 mod log;
 mod media;
 mod metrics;

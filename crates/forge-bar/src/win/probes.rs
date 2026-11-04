@@ -90,6 +90,8 @@ fn run_command(command: &str) -> String {
         .stderr(Stdio::null())
         .spawn();
     let Ok(mut child) = child else { return "erreur".into() };
+    // Tout ce que la commande lance meurt avec ce job à la sortie de la fonction (ou si ForgeBar meurt).
+    let _job = super::job::KillJob::new().filter(|j| j.assign(&child));
     let Some(mut stdout) = child.stdout.take() else { return "erreur".into() };
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -171,5 +173,14 @@ mod tests {
     fn command_output_and_timeout() {
         assert_eq!(run_command("echo bonjour é"), "bonjour é");
         assert_eq!(run_command("exit 0"), "—");
+    }
+
+    #[test]
+    fn timeout_kills_what_the_command_started() {
+        let f = std::env::temp_dir().join(format!("forgebar-job-{}.txt", std::process::id()));
+        // `cmd` est tué au délai ; le ping qu'il a lancé tient le fichier ouvert s'il survit.
+        assert_eq!(run_command(&format!("ping -n 30 127.0.0.1 > \"{}\"", f.display())), "délai dépassé");
+        std::thread::sleep(Duration::from_millis(500));
+        std::fs::remove_file(&f).expect("le ping lancé par la commande doit être mort (fichier libéré)");
     }
 }
