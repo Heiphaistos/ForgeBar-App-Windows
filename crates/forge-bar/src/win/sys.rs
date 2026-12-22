@@ -445,8 +445,20 @@ pub fn allow_fps() {
         "{}\\{}",
         std::env::var("USERDOMAIN").unwrap_or_default(),
         std::env::var("USERNAME").unwrap_or_default()
-    )
-    .replace('\'', "''");
+    );
+    // Lancé élevé : un nom (variable d'environnement modifiable) ne doit jamais sortir de la chaîne.
+    // PowerShell prend aussi ‘ ’ ‚ ‛ pour des apostrophes : on les double toutes ; « " » casserait
+    // l'argument -Command et n'existe pas dans un vrai nom de compte Windows : refusé.
+    if user.chars().any(|c| c == '"' || c.is_control()) {
+        return;
+    }
+    let user: String = user
+        .chars()
+        .flat_map(|c| {
+            let q = matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}');
+            std::iter::repeat(c).take(if q { 2 } else { 1 })
+        })
+        .collect();
     let args = format!(
         "-NoProfile -WindowStyle Hidden -Command \"Add-LocalGroupMember -Group (Get-LocalGroup -SID S-1-5-32-559) -Member '{user}'\""
     );
