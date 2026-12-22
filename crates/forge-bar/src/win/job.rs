@@ -82,7 +82,9 @@ mod tests {
 
     #[test]
     fn struct_matches_win32_layout() {
-        assert_eq!(std::mem::size_of::<ExtendedLimits>(), 144);
+        // JOBOBJECT_EXTENDED_LIMIT_INFORMATION : 144 octets en x64, 112 en x86 (la release construit aussi i686).
+        let attendu = if cfg!(target_pointer_width = "64") { 144 } else { 112 };
+        assert_eq!(std::mem::size_of::<ExtendedLimits>(), attendu);
     }
 
     #[test]
